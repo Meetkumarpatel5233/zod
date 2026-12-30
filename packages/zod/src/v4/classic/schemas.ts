@@ -2285,7 +2285,7 @@ export const ZodTransform: core.$constructor<ZodTransform> = /*@__PURE__*/ core.
           payload.issues.push(util.issue(issue, payload.value, def));
         } else {
           // for Zod 3 backwards compatibility
-          const _issue = issue as any;
+          const _issue: any = { ...issue };
 
           if (_issue.fatal) _issue.continue = false;
           _issue.code ??= "custom";

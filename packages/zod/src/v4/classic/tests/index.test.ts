@@ -755,6 +755,45 @@ test("z.superRefine preserves explicit nullish issue input", () => {
   }
 });
 
+test("ctx.addIssue does not mutate or retain state on reused issue objects", () => {
+  const taken = { code: "custom", message: "already taken" } as const;
+  const superRefineSchema = z.string().superRefine((_, ctx) => ctx.addIssue(taken));
+
+  superRefineSchema.safeParse("first", { reportInput: true });
+  const r2 = superRefineSchema.safeParse("second", { reportInput: true });
+  expect(r2.success).toEqual(false);
+  if (!r2.success) {
+    expect(r2.error.issues[0].input).toEqual("second");
+  }
+  expect(Object.keys(taken)).toEqual(["code", "message"]);
+
+  const frozen = Object.freeze({ code: "custom", message: "frozen" } as const);
+  const frozenSuperRefine = z.string().superRefine((_, ctx) => ctx.addIssue(frozen));
+  const rf = frozenSuperRefine.safeParse("value", { reportInput: true });
+  expect(rf.success).toEqual(false);
+  if (!rf.success) {
+    expect(rf.error.issues[0].input).toEqual("value");
+  }
+
+  const transformTaken = { code: "custom", message: "invalid" } as const;
+  const transformSchema = z.string().transform((_, ctx) => ctx.addIssue(transformTaken));
+
+  transformSchema.safeParse("first", { reportInput: true });
+  const rt2 = transformSchema.safeParse("second", { reportInput: true });
+  expect(rt2.success).toEqual(false);
+  if (!rt2.success) {
+    expect(rt2.error.issues[0].input).toEqual("second");
+  }
+  expect(Object.keys(transformTaken)).toEqual(["code", "message"]);
+
+  const frozenTransform = z.string().transform((_, ctx) => ctx.addIssue(frozen));
+  const rft = frozenTransform.safeParse("value", { reportInput: true });
+  expect(rft.success).toEqual(false);
+  if (!rft.success) {
+    expect(rft.error.issues[0].input).toEqual("value");
+  }
+});
+
 // test("z.superRefine", () => {
 //   const a = z.number([
 //     z.superRefine((val, ctx) => {
